@@ -131,8 +131,7 @@ impl Span {
 
     /// Take a list of spans and produce a span that covers all of them
     ///
-    /// Aggregating an empty list of spans is an error. In debug it panics but
-    /// in release it returns [Span::UNKNOWN]
+    /// Aggregating an empty list of spans returns [Span::UNKNOWN]
     ///
     /// ```
     /// # use span::*;
@@ -176,23 +175,12 @@ impl Span {
     ///     "line 1 column 1 to line 2 column 4"
     /// );
     /// ```
-    /// # Panics
-    /// If aggregating an empty list of spans in debug
     pub fn aggregate(spans: &[Span]) -> Span {
-        #[cfg_attr(coverage, coverage(off))]
-        fn check_unknown(span: &Span) {
-            debug_assert!(
-                !span.is_unknown(),
-                "Attempted to aggregate an empty list of spans"
-            );
-        }
-        let result = spans
+        spans
             .iter()
             .copied()
             .reduce(Span::add)
-            .unwrap_or(Span::UNKNOWN);
-        check_unknown(&result);
-        result
+            .unwrap_or(Span::UNKNOWN)
     }
 
     fn add(a: Span, b: Span) -> Span {
@@ -457,16 +445,6 @@ mod test {
 
         use super::*;
 
-        #[cfg(debug_assertions)]
-        #[test]
-        #[should_panic(
-            expected = "Attempted to aggregate an empty list of spans"
-        )]
-        fn aggregate_empty_list() {
-            let _ = Span::aggregate(&[]);
-        }
-
-        #[cfg(not(debug_assertions))]
         #[test]
         fn aggregate_empty_list() {
             assert_eq!(Span::aggregate(&[]), Span::UNKNOWN);
